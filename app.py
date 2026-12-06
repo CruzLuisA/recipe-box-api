@@ -4,7 +4,7 @@ A working Flask + SQLite CRUD API for recipes. It stores data perfectly —
 and it trusts everyone. There is no authentication and no authorization yet.
 That is the point: you will add both, lesson by lesson, in Units 2 and 3.
 """
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 
 from flask import Flask, g, jsonify, request
@@ -129,6 +129,40 @@ def register_user():
         }
     ), 201
 
+
+from werkzeug.security import check_password_hash
+
+@app.post("/login")
+def login():
+    data = request.get_json(silent=True)
+
+    if not data:
+        return jsonify({"error": "JSON body is required"}), 400
+
+    username = data.get("username")
+    password = data.get("password")
+
+    if not username or not password:
+        return jsonify({"error": "username and password are required"}), 400
+
+    db = get_db()
+    row = db.execute(
+        "SELECT id, username, email, password_hash FROM users WHERE username = ?",
+        (username,)
+    ).fetchone()
+
+    # Generic failure: unknown username OR wrong password
+    if row is None or not check_password_hash(row["password_hash"], password):
+        return jsonify({"error": "Invalid username or password"}), 401
+
+    # Success: return safe identity, no hash
+    return jsonify(
+        {
+            "id": row["id"],
+            "username": row["username"],
+            "email": row["email"],
+        }
+    ), 200
 
 
 @app.patch("/recipes/<int:recipe_id>")
