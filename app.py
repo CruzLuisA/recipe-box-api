@@ -130,8 +130,6 @@ def register_user():
     ), 201
 
 
-from werkzeug.security import check_password_hash
-
 @app.post("/login")
 def login():
     data = request.get_json(silent=True)
